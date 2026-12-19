@@ -1,0 +1,151 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="VpmLinux.MainWindow" x:CompileBindings="False"
+        Title="VPM Linux · VaM 资源包管理器" Width="1370" Height="850" MinWidth="1050" MinHeight="640"
+        WindowStartupLocation="CenterScreen" Background="#101319" FontSize="14">
+  <Window.Styles>
+    <Style Selector="TextBlock.dim"><Setter Property="Foreground" Value="#A2ADBD"/><Setter Property="FontSize" Value="13"/></Style>
+    <Style Selector="TextBlock.head"><Setter Property="FontSize" Value="16"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="Button"><Setter Property="CornerRadius" Value="6"/><Setter Property="Padding" Value="13,8"/><Setter Property="Cursor" Value="Hand"/></Style>
+    <Style Selector="Button.primary"><Setter Property="Background" Value="#70DFC1"/><Setter Property="Foreground" Value="#10211D"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#99EED6"/><Setter Property="Foreground" Value="#10211D"/></Style>
+    <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="CornerRadius" Value="5"/><Setter Property="MinHeight" Value="33"/></Style>
+    <Style Selector="ListBox"><Setter Property="Background" Value="Transparent"/></Style>
+    <Style Selector="ListBoxItem"><Setter Property="Padding" Value="9,7"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="#253C42"/></Style>
+    <Style Selector="TabItem"><Setter Property="FontSize" Value="14"/><Setter Property="Padding" Value="7,10"/><Setter Property="Margin" Value="0,0,6,0"/></Style>
+    <Style Selector="Border.panel"><Setter Property="Background" Value="#1A1F28"/><Setter Property="CornerRadius" Value="10"/></Style>
+  </Window.Styles>
+  <Grid RowDefinitions="Auto,*,Auto" Margin="16,12">
+    <Grid ColumnDefinitions="Auto,*,Auto" Margin="2,0,2,14">
+      <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+        <TextBlock Text="VPM" Foreground="#70DFC1" FontSize="26" FontWeight="Bold"/>
+        <TextBlock Text="Linux" VerticalAlignment="Center" FontSize="19"/>
+      </StackPanel>
+      <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="26,0,12,0">
+        <TextBlock x:Name="Stats" FontWeight="SemiBold" Text="VaM 资源包管理器" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="RootPath" Classes="dim" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+        <Button x:Name="Choose" Content="选择目录"/>
+        <Button x:Name="Refresh" Content="重新扫描"/>
+        <Button x:Name="Play" Classes="primary" Content="▶  启动 VaM"/>
+      </StackPanel>
+    </Grid>
+    <Grid Grid.Row="1" ColumnDefinitions="214,10,5*,10,5*" x:Name="Workspace">
+      <Border Classes="panel" Padding="13">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Spacing="9">
+            <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="head" VerticalAlignment="Center" Text="筛选"/><Button Grid.Column="1" x:Name="Reset" Content="重置" Padding="10,5"/></Grid>
+            <ListBox x:Name="Statuses">
+              <ListBox.ItemTemplate><DataTemplate>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Text="{Binding Label}"/><TextBlock Grid.Column="1" Classes="dim" Text="{Binding Count}"/>
+                </Grid>
+              </DataTemplate></ListBox.ItemTemplate>
+            </ListBox>
+            <Separator Height="1" Margin="0,2"/>
+            <TextBlock Classes="dim" Text="内容类型"/>
+            <ComboBox x:Name="Kinds"/>
+            <Button x:Name="Exclude" Content="排除类型…" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+            <TextBlock x:Name="Excluded" Classes="dim" TextWrapping="Wrap" IsVisible="False"/>
+            <TextBlock Classes="dim" Text="来源与时间"/>
+            <ComboBox x:Name="Folders"/>
+            <ComboBox x:Name="Authors"/>
+            <ComboBox x:Name="Licenses"/>
+            <ComboBox x:Name="Dates"/>
+            <ComboBox x:Name="Sizes"/>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+      <Border Classes="panel" Grid.Column="2" Padding="12">
+        <Grid RowDefinitions="Auto,Auto,*,Auto">
+          <TextBox x:Name="Search" Watermark="搜索包名、作者、路径或依赖…" CornerRadius="6" Padding="10,8"/>
+          <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="3,10,0,8">
+            <TextBlock x:Name="ResultCount" VerticalAlignment="Center" Classes="head"/>
+            <ComboBox x:Name="OrderBy" Grid.Column="1" MinWidth="112"/>
+            <Button x:Name="Direction" Grid.Column="2" Content="↑" Margin="5,0,0,0"/>
+          </Grid>
+          <ListBox Grid.Row="2" x:Name="Rows" SelectionMode="Multiple" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ContextMenu>
+              <ContextMenu>
+                <MenuItem x:Name="LoadMenu" Header="加载选中包"/>
+                <MenuItem x:Name="WithMenu" Header="加载选中包及依赖"/>
+                <MenuItem x:Name="UnloadMenu" Header="卸载到 AllPackages"/>
+                <Separator/>
+                <MenuItem x:Name="MoveMenu" Header="移动到指定目录…"/>
+                <MenuItem x:Name="OpenMenu" Header="打开所在目录"/>
+                <MenuItem x:Name="CopyMenu" Header="复制包名"/>
+              </ContextMenu>
+            </ListBox.ContextMenu>
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <Grid ColumnDefinitions="3,*" Margin="0,2">
+                  <Border Background="{Binding Stripe}" CornerRadius="2"/>
+                  <StackPanel Grid.Column="1" Margin="11,0,0,0" Spacing="3">
+                    <TextBlock Text="{Binding P.Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="15" ToolTip.Tip="{Binding P.FilePath}"/>
+                    <TextBlock Text="{Binding P.Summary}" Classes="dim" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Text="{Binding Tags}" Foreground="#9FBBCB" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Grid.Row="3" Spacing="8" Margin="0,9,0,0">
+            <TextBlock Classes="dim" x:Name="SelectionSummary" Text="按住 Ctrl 或 Shift 多选"/>
+            <WrapPanel>
+              <Button x:Name="WithDeps" Classes="primary" Content="加载含依赖" Margin="0,0,6,4"/>
+              <Button x:Name="LoadOnly" Content="仅加载" Margin="0,0,6,4"/>
+              <Button x:Name="Unload" Content="卸载" Margin="0,0,6,4"/>
+              <Button x:Name="MoveTo" Content="移动到…" Margin="0,0,0,4"/>
+            </WrapPanel>
+          </StackPanel>
+        </Grid>
+      </Border>
+      <GridSplitter Grid.Column="3" Width="6" Background="Transparent" ResizeDirection="Columns"/>
+      <Border Classes="panel" Grid.Column="4" Padding="15">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+          <TextBlock x:Name="CurrentName" Classes="head" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Text="选择资源包查看详情"/>
+          <TextBlock x:Name="CurrentPath" Grid.Row="1" Classes="dim" TextWrapping="Wrap" Margin="0,6,0,0" MaxLines="3" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="Issues" Grid.Row="2" Foreground="#FFBF83" TextWrapping="Wrap" MaxLines="4" Margin="0,4,0,0"/>
+          <ScrollViewer Grid.Row="3" x:Name="Overview" Margin="0,18,0,0">
+            <StackPanel Spacing="12">
+              <TextBlock Classes="head" Text="资源库概览"/>
+              <UniformGrid Columns="2" x:Name="TypeCounts"/>
+              <Separator Height="1" Margin="0,6"/>
+              <TextBlock Classes="head" Text="按需加载"/>
+              <TextBlock TextWrapping="Wrap" Classes="dim" Text="选中暂时不用的包，点击「卸载」移入 AllPackages 仓库。需要时选择「加载含依赖」，再启动 VaM。"/>
+              <TextBlock TextWrapping="Wrap" Classes="dim" Text="「无被依赖」只统计已解析的包信息。存档、预设或脚本也可能引用这些资源。"/>
+              <TextBlock Classes="head" Text="筛选单一类型" Margin="0,6,0,0"/>
+              <TextBlock TextWrapping="Wrap" Classes="dim" Text="例如先选择「服装」，再打开「排除类型」并排除其他类型，可筛出仅含服装的包。"/>
+            </StackPanel>
+          </ScrollViewer>
+          <TabControl x:Name="Tabs" Grid.Row="3" Padding="0,9,0,0">
+            <TabItem Header="预览">
+              <Grid RowDefinitions="Auto,*,Auto">
+                <ComboBox x:Name="PreviewKind" Margin="0,0,0,10"/>
+                <ScrollViewer Grid.Row="1"><StackPanel>
+                  <TextBlock x:Name="PreviewHint" Classes="dim" TextWrapping="Wrap"/>
+                  <UniformGrid x:Name="Gallery" Columns="3"/>
+                </StackPanel></ScrollViewer>
+                <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto" Margin="0,10,0,0">
+                  <Button x:Name="Prev" Content="上一页"/><TextBlock Grid.Column="1" x:Name="Page" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  <Button Grid.Column="2" x:Name="Next" Content="下一页"/>
+                </Grid>
+              </Grid>
+            </TabItem>
+            <TabItem x:Name="ForwardTab" Header="依赖"><ListBox x:Name="Forward"/></TabItem>
+            <TabItem x:Name="ReverseTab" Header="被依赖"><ListBox x:Name="Reverse"/></TabItem>
+            <TabItem Header="文件"><TreeView x:Name="Files" ScrollViewer.HorizontalScrollBarVisibility="Auto"/></TabItem>
+            <TabItem Header="说明"><ScrollViewer><SelectableTextBlock x:Name="Info" TextWrapping="Wrap"/></ScrollViewer></TabItem>
+          </TabControl>
+          <TextBlock Grid.Row="4" x:Name="DetailHint" Classes="dim" Margin="0,10,0,0" TextWrapping="Wrap"/>
+        </Grid>
+      </Border>
+    </Grid>
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" Margin="2,10,2,0">
+      <TextBlock x:Name="Status" Classes="dim" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      <Button Grid.Column="1" x:Name="Report" Content="导出异常清单" Padding="10,5" Margin="6,0"/>
+      <Button Grid.Column="2" x:Name="Undo" Content="撤销上次移动" Padding="10,5"/>
+    </Grid>
+  </Grid>
+</Window>

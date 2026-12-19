@@ -1,3 +1,7 @@
+# Linux 中文移植版
+
+[使用说明、构建与测试](Linux/README.md) · Linux x86-64 · Avalonia / .NET 8 · 基于 VPM 0.6.6。以下为原版 Windows 项目说明。
+
 ## Join Our Discord Community
 [![Discord](https://img.shields.io/badge/Chat-Discord-blue?logo=discord)](https://discord.gg/TekWBVsa73)
 

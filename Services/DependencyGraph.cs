@@ -30,8 +30,10 @@ namespace VPM.Services
         /// <summary>
         /// Builds the dependency graph from package metadata
         /// Includes external packages in the graph so they're properly indexed as dependents
+        /// When resolvedPaths is true, keys and edges are already resolved relative file paths.
+        /// This preserves distinct copies and prevents fallback to unrelated versions.
         /// </summary>
-        public void Build(IEnumerable<KeyValuePair<string, VarMetadata>> packageMetadata)
+        public void Build(IEnumerable<KeyValuePair<string, VarMetadata>> packageMetadata, bool resolvedPaths = false)
         {
             Clear();
             
@@ -43,7 +45,7 @@ namespace VPM.Services
                 if (metadata.IsCorrupted)
                     continue;
                 
-                var packageName = $"{metadata.CreatorName}.{metadata.PackageName}.{metadata.Version}";
+                var packageName = resolvedPaths ? kvp.Key : $"{metadata.CreatorName}.{metadata.PackageName}.{metadata.Version}";
                 _allPackages.Add(packageName);
                 
                 // Index by base name for .latest resolution
@@ -67,7 +69,7 @@ namespace VPM.Services
                 if (metadata.IsCorrupted || metadata.Dependencies == null)
                     continue;
                 
-                var packageName = $"{metadata.CreatorName}.{metadata.PackageName}.{metadata.Version}";
+                var packageName = resolvedPaths ? kvp.Key : $"{metadata.CreatorName}.{metadata.PackageName}.{metadata.Version}";
                 
                 foreach (var dep in metadata.Dependencies)
                 {
@@ -75,7 +77,7 @@ namespace VPM.Services
                         continue;
                     
                     // Resolve the dependency to actual package name(s)
-                    var resolvedDeps = ResolveDependency(dep);
+                    IEnumerable<string> resolvedDeps = resolvedPaths ? new[] { dep } : ResolveDependency(dep);
                     
                     foreach (var resolvedDep in resolvedDeps)
                     {
