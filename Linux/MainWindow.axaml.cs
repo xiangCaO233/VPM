@@ -62,6 +62,7 @@ public partial class MainWindow : Window
         WithMenu.Click += async (_, _) => await Transfer("deps");
         LoadOnly.Click += async (_, _) => await Transfer("load");
         LoadMenu.Click += async (_, _) => await Transfer("load");
+        UnloadAll.Click += async (_, _) => await Transfer("offAll");
         Unload.Click += async (_, _) => await Transfer("off");
         UnloadMenu.Click += async (_, _) => await Transfer("off");
         MoveTo.Click += async (_, _) => await Transfer("move");
@@ -98,6 +99,7 @@ public partial class MainWindow : Window
         Refresh.IsEnabled = !busy && !string.IsNullOrEmpty(settings.Root);
         Play.IsVisible = settings.LutrisId > 0;
         Play.IsEnabled = value;
+        UnloadAll.IsEnabled = value && lib.Packages.Any(p => p.Loaded);
         Undo.IsEnabled = value && File.Exists(Path.Combine(Local.State, Local.Id(lib.Root) + "-moves.json"));
     }
     async Task PickRoot()

@@ -43,13 +43,17 @@ public class Moves(Library lib)
     public List<Move> Plan(IEnumerable<Package> selected, string destination)
     {
         var target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination, lib.Root));
+        var toStore = target == Path.Combine(lib.Root, Library.Store);
         var result = new List<Move>();
         foreach (var p in selected)
         {
             var source = Path.Combine(lib.Root, p.FilePath);
             var dest = Path.Combine(target, p.Relative);
             if (dest == source) continue;
-            if (p.Duplicate || p.Error != "") throw new IOException("请先核查重复或异常包\n" + p.Name);
+            // Unloading archives the original file by relative path, even if its
+            // metadata cannot be parsed. Run still checks every target for conflicts.
+            if (!(toStore && p.Loaded) && (p.Duplicate || p.Error != ""))
+                throw new IOException("请先核查重复或异常包，或用「卸载」移入仓库。\n" + p.Name);
             result.Add(new Move(source, dest, p.Size, p.Stamp));
         }
         return result;
@@ -70,7 +74,7 @@ public class Moves(Library lib)
         return false;
     }
 
-    public void Run(List<Move> moves)
+    public void Run(List<Move> moves, IProgress<int> progress = null)
     {
         if (moves.Count == 0) return;
         using var exclusive = File.Open(Journal + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
@@ -87,6 +91,7 @@ public class Moves(Library lib)
             {
                 move.Apply();
                 committed.Push(move);
+                if (committed.Count % 100 == 0 || committed.Count == moves.Count) progress?.Report(committed.Count);
             }
         }
         catch (Exception ex)

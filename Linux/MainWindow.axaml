@@ -144,10 +144,12 @@
         </Grid>
       </Border>
     </Grid>
-    <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" Margin="2,10,2,0">
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto,Auto" Margin="2,10,2,0">
       <TextBlock x:Name="Status" Classes="dim" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
       <Button Grid.Column="1" x:Name="Report" Content="导出异常清单" Padding="10,5" Margin="6,0"/>
-      <Button Grid.Column="2" x:Name="Undo" Content="撤销上次移动" Padding="10,5"/>
+      <Button Grid.Column="2" x:Name="UnloadAll" Content="全部卸载…" Padding="10,5" Margin="0,0,6,0"
+              ToolTip.Tip="将所有已加载的 VAR 移入 AllPackages，包括被筛选隐藏的包。不会删除文件。"/>
+      <Button Grid.Column="3" x:Name="Undo" Content="撤销上次移动" Padding="10,5"/>
     </Grid>
   </Grid>
 </Window>

@@ -57,6 +57,32 @@ internal static class SelfTest
             File.WriteAllText(Path.Combine(root, Library.Active, "Bad.Web.1.var"), "<html>invalid");
             lib.Scan();
             Check(lib.Packages.Count(p => p.Duplicate) == 2 && lib.Resolve(Path.GetFileNameWithoutExtension(plan[0].Source)) == null && lib.Resolve("Bad.Web.1") == null, "duplicates and unreadable files");
+            // The identical target path must still stop the entire unload.
+            var collision = manager.Plan(lib.Packages, Library.Store);
+            bool blocked = false;
+            try { manager.Run(collision); } catch (IOException) { blocked = true; }
+            Check(blocked && collision.All(m => File.Exists(m.Source)), "unload refuses existing target");
+
+            // Same filenames in distinct subdirectories and invalid VARs can
+            // be archived together without discarding data or allowing a load.
+            var other = Path.Combine(root, Library.Active, "other", Path.GetFileName(plan[0].Target));
+            Directory.CreateDirectory(Path.GetDirectoryName(other));
+            File.Move(plan[0].Source, other);
+            File.Move(plan[1].Source, plan[1].Target);
+            lib.Scan();
+            var full = manager.Plan(lib.Packages, Library.Store);
+            Check(full.Count == 4, "unload skips packages already in store");
+            manager.Run(full);
+            lib.Scan();
+            Check(lib.Packages.All(p => !p.Loaded) && full.All(m => File.Exists(m.Target)), "unload all including unreadable and duplicates");
+            foreach (var p in lib.Packages.Where(p => p.Duplicate || p.Error != ""))
+            {
+                blocked = false;
+                try { manager.Plan([p], Library.Active); } catch (IOException) { blocked = true; }
+                Check(blocked, "reject direct load of flagged package");
+            }
+            manager.Run(manager.Undo());
+            Check(full.All(m => File.Exists(m.Source) && !File.Exists(m.Target)), "restore all original subdirectories");
             return 0;
         }
         finally

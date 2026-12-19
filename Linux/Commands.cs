@@ -40,7 +40,8 @@ public partial class MainWindow
     {
         if (busy || lib == null) return;
         var manager = new Moves(lib);
-        var selected = Selected;
+        var unload = mode is "off" or "offAll";
+        var selected = mode == "offAll" ? lib.Packages.Where(p => p.Loaded).ToArray() : Selected;
         var details = new List<string>();
         List<Move> plan;
         try
@@ -49,7 +50,7 @@ public partial class MainWindow
             else
             {
                 var items = mode == "deps" ? Library.Closure(selected) : selected.ToHashSet();
-                var dest = mode == "off" ? Library.Store : Library.Active;
+                var dest = unload ? Library.Store : Library.Active;
                 if (mode == "move")
                 {
                     dest = await Pick("选择同一文件系统中的目标目录", settings.Destination == "" ? lib.Root : settings.Destination);
@@ -61,7 +62,19 @@ public partial class MainWindow
                         details.Add("目标在两个扫描目录之外，移动后将从列表移除。");
                 }
                 plan = manager.Plan(items, dest);
-                if (mode == "off" || mode == "move")
+                if (unload)
+                {
+                    var active = items.Where(p => p.Loaded).ToArray();
+                    if (mode == "offAll")
+                        details.Add("此操作包括筛选隐藏的包，与当前选区无关。");
+                    if (active.Length == lib.Packages.Count(p => p.Loaded))
+                        details.Add("卸载后，AddonPackages 中将没有已加载的 VAR。");
+                    details.Add("原文件将移到 AllPackages 仓库，保留子目录，不删除或覆盖文件。");
+                    int errors = active.Count(p => p.Error != ""), duplicates = active.Count(p => p.Duplicate);
+                    if (errors + duplicates > 0)
+                        details.Add($"本批含 {errors:N0} 个读取异常文件、{duplicates:N0} 个同名文件，也将原样移入仓库。");
+                }
+                if (unload || mode == "move")
                 {
                     var impacted = items.Where(p => p.Loaded).SelectMany(p => p.Reverse).Where(p => p.Loaded && !items.Contains(p)).Distinct().ToList();
                     if (impacted.Count > 0) details.Add($"可能影响 {impacted.Count} 个已加载的包，包括 " + string.Join("、", impacted.Take(5).Select(p => p.Name)));
@@ -74,16 +87,26 @@ public partial class MainWindow
                 }
             }
             if (plan.Count == 0) { await Message("没有需要移动的包。" + string.Join("\n", details)); return; }
-            details.Add($"将移动 {plan.Count} 个文件（共 {plan.Sum(m => m.Size) / 1048576d:N1} MiB），保留子目录。仅能撤销最近一批。");
-            details.AddRange(plan.Take(40).Select(m => m.Source + "\n→ " + m.Target));
-            if (plan.Count > 40) details.Add($"另有 {plan.Count - 40} 项");
-            if (!await Dialog("核对文件移动", Note(string.Join("\n\n", details)), "确认移动")) return;
+            var bytes = plan.Sum(m => m.Size);
+            var size = bytes >= 1073741824 ? $"{bytes / 1073741824d:N1} GiB" : $"{bytes / 1048576d:N1} MiB";
+            details.Insert(0, $"将移动 {plan.Count:N0} 个文件，共 {size}。仅能撤销最近一批。");
+            if (mode != "offAll")
+            {
+                details.AddRange(plan.Take(40).Select(m => m.Source + "\n→ " + m.Target));
+                if (plan.Count > 40) details.Add($"另有 {plan.Count - 40} 项");
+            }
+            if (!await Dialog(unload ? "卸载到仓库" : "核对文件移动", Note(string.Join("\n\n", details)),
+                unload ? $"确认卸载 {plan.Count:N0} 个" : "确认移动")) return;
             busy = moving = true;
             Enable(false);
-            Status.Text = "正在移动，请稍候…";
-            await Task.Run(() => manager.Run(plan));
+            delay.Stop();
+            reading.Cancel();
+            decoding.Cancel();
+            Status.Text = $"正在核对 {plan.Count:N0} 个文件…";
+            var progress = new Progress<int>(n => Status.Text = $"正在移动 {n:N0} / {plan.Count:N0}");
+            await Task.Run(() => manager.Run(plan, progress));
             await Scan();
-            Status.Text = $"已移动 {plan.Count} 个文件，可撤销本次操作。";
+            if (lib != null) Status.Text = $"已移动 {plan.Count:N0} 个文件，可撤销本次操作。";
         }
         catch (Exception ex) { await Message(ex.Message); if (moving) await Scan(); }
         finally { busy = moving = false; Enable(lib != null); }
