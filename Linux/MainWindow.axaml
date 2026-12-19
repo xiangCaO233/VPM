@@ -11,6 +11,7 @@
     <Style Selector="ComboBox"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="CornerRadius" Value="5"/><Setter Property="MinHeight" Value="33"/></Style>
     <Style Selector="ListBox"><Setter Property="Background" Value="Transparent"/></Style>
     <Style Selector="ListBoxItem"><Setter Property="Padding" Value="9,7"/><Setter Property="HorizontalContentAlignment" Value="Stretch"/></Style>
+    <Style Selector="ListBox#Statuses ListBoxItem"><Setter Property="Padding" Value="9,5"/></Style>
     <Style Selector="ListBoxItem:selected /template/ ContentPresenter"><Setter Property="Background" Value="#253C42"/></Style>
     <Style Selector="TabItem"><Setter Property="FontSize" Value="14"/><Setter Property="Padding" Value="7,10"/><Setter Property="Margin" Value="0,0,6,0"/></Style>
     <Style Selector="Border.panel"><Setter Property="Background" Value="#1A1F28"/><Setter Property="CornerRadius" Value="10"/></Style>
@@ -31,15 +32,16 @@
         <Button x:Name="Play" Classes="primary" Content="▶  启动 VaM"/>
       </StackPanel>
     </Grid>
-    <Grid Grid.Row="1" ColumnDefinitions="214,10,5*,10,5*" x:Name="Workspace">
-      <Border Classes="panel" Padding="13">
+    <Grid Grid.Row="1" ColumnDefinitions="220,10,5*,10,5*" x:Name="Workspace">
+      <Border Classes="panel" Padding="13,13,3,13">
+        <!-- Keep the expanding Fluent scrollbar in a fixed gutter at every scale. -->
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Spacing="9">
+          <StackPanel Spacing="7" Margin="0,0,20,0">
             <Grid ColumnDefinitions="*,Auto"><TextBlock Classes="head" VerticalAlignment="Center" Text="筛选"/><Button Grid.Column="1" x:Name="Reset" Content="重置" Padding="10,5"/></Grid>
             <ListBox x:Name="Statuses">
               <ListBox.ItemTemplate><DataTemplate>
                 <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{Binding Label}"/><TextBlock Grid.Column="1" Classes="dim" Text="{Binding Count}"/>
+                  <TextBlock Text="{Binding Label}"/><TextBlock Grid.Column="1" Classes="dim" VerticalAlignment="Center" Text="{Binding Count}"/>
                 </Grid>
               </DataTemplate></ListBox.ItemTemplate>
             </ListBox>
